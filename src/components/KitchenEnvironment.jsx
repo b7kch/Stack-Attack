@@ -1,7 +1,8 @@
-import React, { useMemo, useRef, Suspense } from 'react';
+import React, { useMemo, useRef, Suspense, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, useTexture } from '@react-three/drei';
+import FbxKitchen from './FbxKitchen';
 import {
   createOakWoodTextures,
   createSubwayTileTextures,
@@ -298,11 +299,32 @@ function ProceduralBackWall({ tileMaps, oakMaps }) {
   );
 }
 
-export default function KitchenEnvironment({ isEmpty, onPhotoBackdropLoaded }) {
+export default function KitchenEnvironment({
+  isEmpty,
+  onPhotoBackdropLoaded,
+  fbxConfig,
+  onFbxStatusChange,
+}) {
   const oakMaps = useMemo(() => createOakWoodTextures(), []);
   const tileMaps = useMemo(() => createSubwayTileTextures(), []);
   const corkMaps = useMemo(() => createCorkTrivetTextures(), []);
   const herbsRef = useRef();
+  const [fbxLoaded, setFbxLoaded] = useState(false);
+  const [fbxFailed, setFbxFailed] = useState(false);
+
+  const handleFbxLoaded = useCallback(() => {
+    setFbxLoaded(true);
+    setFbxFailed(false);
+    onFbxStatusChange?.('loaded');
+  }, [onFbxStatusChange]);
+
+  const handleFbxError = useCallback(() => {
+    setFbxFailed(true);
+    onFbxStatusChange?.('error');
+  }, [onFbxStatusChange]);
+
+  const useFbx = Boolean(fbxConfig?.showFbx && fbxLoaded && !fbxFailed);
+  const showProcCounter = fbxConfig ? fbxConfig.showProceduralCounter : true;
 
   // Gentle breeze sway on herb pot leaves
   useFrame((state) => {
@@ -436,46 +458,76 @@ export default function KitchenEnvironment({ isEmpty, onPhotoBackdropLoaded }) {
 
   return (
     <group>
-      {/* 1. Wide Honey-Oak Butcher Block Countertop with 3 paired PBR maps */}
-      <mesh position={[0, -0.15, 0.25]} receiveShadow castShadow>
-        <boxGeometry args={[15.5, 0.3, 5.4]} />
-        <meshStandardMaterial
-          map={oakMaps.map}
-          bumpMap={oakMaps.bumpMap}
-          bumpScale={0.014}
-          roughnessMap={oakMaps.roughnessMap}
-          roughness={0.82}
-          metalness={0.03}
-        />
-      </mesh>
+      {/* 0. Custom FBX Kitchen Model (/models/kitchenfbx.fbx) wrapped in ErrorBoundary + Suspense */}
+      {!fbxFailed && (
+        <BackdropErrorBoundary onMissing={handleFbxError} fallback={null}>
+          <Suspense fallback={null}>
+            <FbxKitchen
+              visible={Boolean(fbxConfig?.showFbx)}
+              scaleMultiplier={fbxConfig?.scale ?? 1}
+              offset={[
+                fbxConfig?.offsetX ?? 0,
+                fbxConfig?.offsetY ?? 0,
+                fbxConfig?.offsetZ ?? 0,
+              ]}
+              rotationYDeg={fbxConfig?.rotationY ?? 0}
+              onLoaded={handleFbxLoaded}
+              onError={handleFbxError}
+            />
+          </Suspense>
+        </BackdropErrorBoundary>
+      )}
 
-      {/* Beveled front oak trim */}
-      <mesh position={[0, -0.02, 2.94]} rotation={[Math.PI / 4, 0, 0]} receiveShadow>
-        <boxGeometry args={[15.5, 0.06, 0.06]} />
-        <meshStandardMaterial map={oakMaps.map} roughness={0.62} />
-      </mesh>
+      {/* 1. Wide Honey-Oak Butcher Block Countertop (or invisible shadow-catcher when hidden) */}
+      {showProcCounter ? (
+        <>
+          <mesh position={[0, -0.15, 0.25]} receiveShadow castShadow>
+            <boxGeometry args={[15.5, 0.3, 5.4]} />
+            <meshStandardMaterial
+              map={oakMaps.map}
+              bumpMap={oakMaps.bumpMap}
+              bumpScale={0.014}
+              roughnessMap={oakMaps.roughnessMap}
+              roughness={0.82}
+              metalness={0.03}
+            />
+          </mesh>
 
-      {/* Sage-Green Shaker Lower Cabinets (#6F8773) with Brass Knobs */}
-      <group position={[0, -1.52, 0.05]}>
-        <mesh receiveShadow>
-          <boxGeometry args={[15.2, 2.45, 4.9]} />
-          <meshStandardMaterial color="#6F8773" roughness={0.78} metalness={0.02} />
-        </mesh>
-        {[-4.2, -2.1, 0, 2.1, 4.2].map((x, idx) => (
-          <group key={idx} position={[x, 0.2, 2.46]}>
-            <mesh>
-              <boxGeometry args={[1.82, 1.65, 0.04]} />
-              <meshStandardMaterial color="#637A67" roughness={0.8} />
+          {/* Beveled front oak trim */}
+          <mesh position={[0, -0.02, 2.94]} rotation={[Math.PI / 4, 0, 0]} receiveShadow>
+            <boxGeometry args={[15.5, 0.06, 0.06]} />
+            <meshStandardMaterial map={oakMaps.map} roughness={0.62} />
+          </mesh>
+
+          {/* Sage-Green Shaker Lower Cabinets (#6F8773) with Brass Knobs */}
+          <group position={[0, -1.52, 0.05]}>
+            <mesh receiveShadow>
+              <boxGeometry args={[15.2, 2.45, 4.9]} />
+              <meshStandardMaterial color="#6F8773" roughness={0.78} metalness={0.02} />
             </mesh>
-            <mesh position={[idx % 2 === 0 ? 0.68 : -0.68, 0.55, 0.05]}>
-              <sphereGeometry args={[0.045, 16, 16]} />
-              <meshStandardMaterial color="#C8A252" roughness={0.28} metalness={0.82} />
-            </mesh>
+            {[-4.2, -2.1, 0, 2.1, 4.2].map((x, idx) => (
+              <group key={idx} position={[x, 0.2, 2.46]}>
+                <mesh>
+                  <boxGeometry args={[1.82, 1.65, 0.04]} />
+                  <meshStandardMaterial color="#637A67" roughness={0.8} />
+                </mesh>
+                <mesh position={[idx % 2 === 0 ? 0.68 : -0.68, 0.55, 0.05]}>
+                  <sphereGeometry args={[0.045, 16, 16]} />
+                  <meshStandardMaterial color="#C8A252" roughness={0.28} metalness={0.82} />
+                </mesh>
+              </group>
+            ))}
           </group>
-        ))}
-      </group>
+        </>
+      ) : (
+        /* Invisible shadow-catching collision plane right at counterTopY (y=0) */
+        <mesh position={[0, 0.001, 0.25]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[16, 6]} />
+          <shadowMaterial transparent opacity={0.28} />
+        </mesh>
+      )}
 
-      {/* 2. Stack Anchor Mat: Circular Cork Trivet with map + bumpMap */}
+      {/* 2. Stack Anchor Mat: Circular Cork Trivet with map + bumpMap (always visible) */}
       <mesh position={[0, TRIVET_TOP_Y / 2, 0]} receiveShadow>
         <cylinderGeometry args={[1.12, 1.15, TRIVET_TOP_Y, 56]} />
         <meshStandardMaterial
@@ -502,12 +554,15 @@ export default function KitchenEnvironment({ isEmpty, onPhotoBackdropLoaded }) {
         />
       </line>
 
-      {/* 3. Hybrid Backdrop: Optional /kitchen-bg.png curved arc OR sculpted procedural wall */}
-      <BackdropErrorBoundary fallback={proceduralFallback}>
-        <Suspense fallback={proceduralFallback}>
-          <PhotoBackdropMesh onLoaded={onPhotoBackdropLoaded} />
-        </Suspense>
-      </BackdropErrorBoundary>
+      {/* Hide procedural backsplash, shelf & appliances when FBX kitchen is active */}
+      {!useFbx && (
+        <group>
+          {/* 3. Hybrid Backdrop: Optional /kitchen-bg.png curved arc OR sculpted procedural wall */}
+          <BackdropErrorBoundary fallback={proceduralFallback}>
+            <Suspense fallback={proceduralFallback}>
+              <PhotoBackdropMesh onLoaded={onPhotoBackdropLoaded} />
+            </Suspense>
+          </BackdropErrorBoundary>
 
       {/* Diagonal Sunlit Morning Light Rays + Floating Dust Motes */}
       <mesh position={[-2.6, 2.2, -0.8]} rotation={[0.1, 0.25, -0.58]}>
@@ -717,6 +772,8 @@ export default function KitchenEnvironment({ isEmpty, onPhotoBackdropLoaded }) {
       <RoundedBox args={[0.74, 0.045, 0.5]} radius={0.018} smoothness={3} position={[-2.0, 0.022, 0.65]} rotation={[0, 0.22, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#8FA89B" roughness={0.92} />
       </RoundedBox>
+        </group>
+      )}
     </group>
   );
 }

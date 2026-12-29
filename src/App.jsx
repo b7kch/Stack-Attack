@@ -11,6 +11,9 @@ import {
   Eye,
   Shuffle,
   Focus,
+  SlidersHorizontal,
+  Copy,
+  Check,
 } from 'lucide-react';
 import PlateStage3D from './components/PlateStage3D';
 import {
@@ -54,6 +57,38 @@ export default function App() {
   const [peekingTop, setPeekingTop] = useState(false);
   const [handAction, setHandAction] = useState(null);
   const [impactSignal, setImpactSignal] = useState(0);
+  const [alignOpen, setAlignOpen] = useState(false);
+  const [copiedTransform, setCopiedTransform] = useState(false);
+  const [fbxStatus, setFbxStatus] = useState('loading');
+  const [fbxConfig, setFbxConfig] = useState({
+    showFbx: true,
+    showProceduralCounter: true,
+    scale: 1.0,
+    offsetX: 0,
+    offsetY: 0,
+    offsetZ: 0,
+    rotationY: 0,
+  });
+
+  const handleCopyTransform = useCallback(() => {
+    const payload = JSON.stringify(
+      {
+        scale: Number(fbxConfig.scale.toFixed(3)),
+        position: [
+          Number(fbxConfig.offsetX.toFixed(2)),
+          Number(fbxConfig.offsetY.toFixed(2)),
+          Number(fbxConfig.offsetZ.toFixed(2)),
+        ],
+        rotationY: fbxConfig.rotationY,
+        showProceduralCounter: fbxConfig.showProceduralCounter,
+      },
+      null,
+      2
+    );
+    navigator.clipboard?.writeText(payload).catch(() => {});
+    setCopiedTransform(true);
+    setTimeout(() => setCopiedTransform(false), 1800);
+  }, [fbxConfig]);
 
   const [narration, setNarration] = useState(
     'Initialized with 3 stoneware plates. Only the TOP plate (Index 2) is accessible.'
@@ -473,7 +508,111 @@ export default function App() {
             peekingTop={peekingTop}
             handAction={handAction}
             impactSignal={impactSignal}
+            fbxConfig={fbxConfig}
+            onFbxStatusChange={setFbxStatus}
           />
+
+          {/* Temporary Collapsible "Align Kitchen" Popover */}
+          <div className="absolute top-16 right-4 z-20 flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAlignOpen((o) => !o)}
+              className={`px-3 py-1.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 shadow-sm backdrop-blur-md transition-all duration-150 ${
+                alignOpen
+                  ? 'bg-[#1C1917] border-[#1C1917] text-white'
+                  : 'bg-[#FFFFFF]/88 border-[#E7E5E4] text-[#1C1917] hover:bg-[#FFFFFF]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
+              Align Kitchen
+              {fbxStatus === 'loaded' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="FBX loaded" />
+              )}
+            </button>
+
+            {alignOpen && (
+              <div className="w-64 bg-[#FFFFFF]/94 backdrop-blur-md border border-[#E7E5E4] rounded-2xl p-3.5 shadow-xl text-xs flex flex-col gap-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-[#1C1917]">FBX Kitchen Align</span>
+                  <span className="text-[#78716C] capitalize">{fbxStatus}</span>
+                </div>
+
+                {/* Toggles */}
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-[#1C1917] font-medium">Show FBX Kitchen</span>
+                  <input
+                    type="checkbox"
+                    checked={fbxConfig.showFbx}
+                    onChange={(e) => setFbxConfig((c) => ({ ...c, showFbx: e.target.checked }))}
+                    className="accent-[#E05A47] w-4 h-4"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-[#1C1917] font-medium">Show Procedural Counter</span>
+                  <input
+                    type="checkbox"
+                    checked={fbxConfig.showProceduralCounter}
+                    onChange={(e) =>
+                      setFbxConfig((c) => ({ ...c, showProceduralCounter: e.target.checked }))
+                    }
+                    className="accent-[#E05A47] w-4 h-4"
+                  />
+                </label>
+
+                <div className="border-t border-[#E7E5E4] pt-2 space-y-2">
+                  {[
+                    { key: 'scale', label: 'Scale', min: 0.2, max: 3.0, step: 0.02, suffix: '×' },
+                    { key: 'offsetX', label: 'Offset X', min: -8, max: 8, step: 0.1, suffix: '' },
+                    { key: 'offsetY', label: 'Offset Y', min: -4, max: 4, step: 0.05, suffix: '' },
+                    { key: 'offsetZ', label: 'Offset Z', min: -8, max: 8, step: 0.1, suffix: '' },
+                    { key: 'rotationY', label: 'Rotate Y', min: -180, max: 180, step: 1, suffix: '°' },
+                  ].map((ctrl) => (
+                    <div key={ctrl.key} className="flex flex-col gap-0.5">
+                      <div className="flex items-center justify-between text-[10px]">
+                        <span className="text-[#78716C] font-semibold">{ctrl.label}</span>
+                        <span className="font-mono font-semibold text-[#1C1917] tabular-nums">
+                          {ctrl.key === 'rotationY'
+                            ? fbxConfig[ctrl.key]
+                            : fbxConfig[ctrl.key].toFixed(2)}
+                          {ctrl.suffix}
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={ctrl.min}
+                        max={ctrl.max}
+                        step={ctrl.step}
+                        value={fbxConfig[ctrl.key]}
+                        onChange={(e) =>
+                          setFbxConfig((c) => ({ ...c, [ctrl.key]: Number(e.target.value) }))
+                        }
+                        className="w-full accent-[#E05A47] h-1.5 cursor-pointer"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyTransform}
+                  className="mt-1 w-full min-h-[34px] rounded-xl bg-[#1C1917] hover:bg-[#292524] text-white text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  {copiedTransform ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={2.25} />
+                      Copied Transform!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      Copy Transform
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Compact View Toolbar (Top-Right of 3D Stage) */}
           <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-[#FFFFFF]/88 backdrop-blur-md border border-[#E7E5E4] rounded-full p-1 shadow-sm">

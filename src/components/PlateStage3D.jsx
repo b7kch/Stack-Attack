@@ -22,6 +22,8 @@ function SceneContent({
   peekingTop,
   handAction,
   impactSignal,
+  fbxConfig,
+  onFbxStatusChange,
 }) {
   const { camera } = useThree();
   const worldGroupRef = useRef();
@@ -175,7 +177,11 @@ function SceneContent({
       <directionalLight position={[4.5, 3.5, 3.0]} intensity={0.4} color="#EBF2FA" />
 
       <group ref={worldGroupRef}>
-        <KitchenEnvironment isEmpty={stack.length === 0} stackLimit={stackLimit} />
+        <KitchenEnvironment
+          isEmpty={stack.length === 0}
+          fbxConfig={fbxConfig}
+          onFbxStatusChange={onFbxStatusChange}
+        />
 
         {stack.map((plate, index) => (
           <StackPlate
