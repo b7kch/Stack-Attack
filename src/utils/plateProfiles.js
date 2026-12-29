@@ -126,7 +126,7 @@ export function getPlateGeometry(typeId) {
   if (geometryCache.has(typeId)) return geometryCache.get(typeId);
   const profile = PLATE_TYPES[typeId] || PLATE_TYPES.dinner;
   const pts = [];
-  const steps = 20;
+  const steps = 28;
 
   // Outer bottom surface (near center -> outer rim)
   for (let i = 0; i <= steps; i++) {
@@ -134,21 +134,27 @@ export function getPlateGeometry(typeId) {
     pts.push(new THREE.Vector2(r, profile.bottomY(r)));
   }
 
-  // Smooth rounded rim lip
+  // Smooth rounded semicircular ceramic rim lip (7 interpolated arc points)
   const rimR = profile.radius;
   const rimBottom = profile.bottomY(rimR);
   const rimTop = profile.topY(rimR);
-  pts.push(new THREE.Vector2(rimR + 0.015, (rimBottom + rimTop) * 0.5));
-  pts.push(new THREE.Vector2(rimR + 0.006, rimTop + 0.006));
-  pts.push(new THREE.Vector2(rimR - 0.016, rimTop + 0.005));
+  const lipRadius = Math.max(0.016, (rimTop - rimBottom) * 0.55);
+  const lipCenterY = (rimBottom + rimTop) * 0.5;
+  const lipArcSteps = 8;
+  for (let a = 1; a < lipArcSteps; a++) {
+    const theta = -Math.PI / 2 + (a / lipArcSteps) * Math.PI;
+    const x = rimR + Math.cos(theta) * lipRadius * 0.9;
+    const y = lipCenterY + Math.sin(theta) * lipRadius;
+    pts.push(new THREE.Vector2(x, y));
+  }
 
   // Inner top surface (outer rim -> near center)
   for (let i = steps; i >= 0; i--) {
-    const r = Math.max(0.004, (i / steps) * (profile.radius - 0.022));
+    const r = Math.max(0.004, (i / steps) * (profile.radius - 0.02));
     pts.push(new THREE.Vector2(r, profile.topY(r)));
   }
 
-  const geo = new THREE.LatheGeometry(pts, 64);
+  const geo = new THREE.LatheGeometry(pts, 96);
   geo.computeVertexNormals();
   geometryCache.set(typeId, geo);
   return geo;

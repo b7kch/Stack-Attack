@@ -523,7 +523,7 @@ export default function KitchenEnvironment({
         /* Warm honey-oak fallback counter beneath the FBX kitchen (only visible before FBX covers it) + shadow catcher */
         <group>
           {!useFbx && (
-            <mesh position={[stackAnchor.x + 1.5, stackAnchor.y - 0.09, stackAnchor.z]} receiveShadow>
+            <mesh position={[stackAnchor.x + 1.5, stackAnchor.y - 0.106, stackAnchor.z]} receiveShadow>
               <boxGeometry args={[16, 0.18, 6.2]} />
               <meshStandardMaterial
                 map={oakMaps.map}
@@ -544,28 +544,28 @@ export default function KitchenEnvironment({
 
       {/* 2. Stack Anchor Mat: Subtle woven sage-linen prep mat + circular cork trivet */}
       <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.66, 0.66, 0.66]}>
-        {/* Woven sage-linen rectangular prep mat under cork trivet */}
+        {/* Woven sage-linen rectangular prep mat seated flush below cork trivet */}
         <RoundedBox
-          args={[3.1, 0.018, 2.55]}
-          radius={0.06}
+          args={[3.1, 0.016, 2.55]}
+          radius={0.05}
           smoothness={3}
-          position={[0, 0.009, 0]}
+          position={[0, -0.008, 0]}
           receiveShadow
         >
           <meshStandardMaterial color="#7C9284" roughness={0.92} metalness={0.0} />
         </RoundedBox>
         {/* Subtle warm stitched border accent */}
         <RoundedBox
-          args={[2.92, 0.02, 2.37]}
-          radius={0.05}
+          args={[2.92, 0.018, 2.37]}
+          radius={0.04}
           smoothness={2}
-          position={[0, 0.01, 0]}
+          position={[0, -0.006, 0]}
           receiveShadow
         >
           <meshStandardMaterial color="#8BA092" roughness={0.94} metalness={0.0} />
         </RoundedBox>
 
-        <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2 + 0.014, 0]} receiveShadow>
+        <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2, 0]} receiveShadow>
           <cylinderGeometry args={[1.08, 1.12, DEFAULT_TRIVET_HEIGHT, 56]} />
           <meshStandardMaterial
             map={corkMaps.map}
