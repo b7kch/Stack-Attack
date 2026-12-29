@@ -520,16 +520,52 @@ export default function KitchenEnvironment({
           </group>
         </>
       ) : (
-        /* Invisible shadow-catching collision plane right at real FBX counterTopY */
-        <mesh position={[stackAnchor.x + 1.5, stackAnchor.y + 0.002, stackAnchor.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[16, 6]} />
-          <shadowMaterial transparent opacity={0.28} />
-        </mesh>
+        /* Warm honey-oak fallback counter beneath the FBX kitchen (only visible before FBX covers it) + shadow catcher */
+        <group>
+          {!useFbx && (
+            <mesh position={[stackAnchor.x + 1.5, stackAnchor.y - 0.09, stackAnchor.z]} receiveShadow>
+              <boxGeometry args={[16, 0.18, 6.2]} />
+              <meshStandardMaterial
+                map={oakMaps.map}
+                bumpMap={oakMaps.bumpMap}
+                bumpScale={0.012}
+                roughnessMap={oakMaps.roughnessMap}
+                roughness={0.78}
+                metalness={0.02}
+              />
+            </mesh>
+          )}
+          <mesh position={[stackAnchor.x + 1.5, stackAnchor.y + 0.002, stackAnchor.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[16, 6]} />
+            <shadowMaterial transparent opacity={0.28} />
+          </mesh>
+        </group>
       )}
 
-      {/* 2. Stack Anchor Mat: Circular Cork Trivet resting cleanly on open left marble corner (0.66x scaled) */}
+      {/* 2. Stack Anchor Mat: Subtle woven sage-linen prep mat + circular cork trivet */}
       <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.66, 0.66, 0.66]}>
-        <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2, 0]} receiveShadow>
+        {/* Woven sage-linen rectangular prep mat under cork trivet */}
+        <RoundedBox
+          args={[3.1, 0.018, 2.55]}
+          radius={0.06}
+          smoothness={3}
+          position={[0, 0.009, 0]}
+          receiveShadow
+        >
+          <meshStandardMaterial color="#7C9284" roughness={0.92} metalness={0.0} />
+        </RoundedBox>
+        {/* Subtle warm stitched border accent */}
+        <RoundedBox
+          args={[2.92, 0.02, 2.37]}
+          radius={0.05}
+          smoothness={2}
+          position={[0, 0.01, 0]}
+          receiveShadow
+        >
+          <meshStandardMaterial color="#8BA092" roughness={0.94} metalness={0.0} />
+        </RoundedBox>
+
+        <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2 + 0.014, 0]} receiveShadow>
           <cylinderGeometry args={[1.08, 1.12, DEFAULT_TRIVET_HEIGHT, 56]} />
           <meshStandardMaterial
             map={corkMaps.map}
