@@ -33,6 +33,22 @@ function getTimeString() {
   });
 }
 
+function PlateProfileIcon({ typeId, active }) {
+  const stroke = active ? '#FFFFFF' : '#78716C';
+  const paths = {
+    dinner: 'M2 10 L5 13 H19 L22 10',
+    soup: 'M4 5 Q5 14 12 14 Q19 14 20 5',
+    dessert: 'M4 11 L6.5 13 H17.5 L20 11',
+    salad: 'M3 9 L6 13 H18 L21 9',
+    pasta: 'M2 7 Q4.5 14 12 14 Q19.5 14 22 7',
+  };
+  return (
+    <svg viewBox="0 0 24 18" className="w-4 h-3 shrink-0" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[typeId] || paths.dinner} />
+    </svg>
+  );
+}
+
 function buildInitialStack() {
   const base = [
     { id: 1, typeId: 'dinner', label: 'Dinner Plate', color: '#D95B43' },
@@ -107,10 +123,11 @@ export default function App() {
   const [narration, setNarration] = useState(
     'Initialized with 3 stoneware plates. Only the TOP plate (Index 2) is accessible.'
   );
+  const [lastActionPulse, setLastActionPulse] = useState(null);
   const [operationLog, setOperationLog] = useState([
-    { id: 'init-3', type: 'PUSH', label: 'Salad Plate', time: getTimeString() },
-    { id: 'init-2', type: 'PUSH', label: 'Pasta Bowl', time: getTimeString() },
-    { id: 'init-1', type: 'PUSH', label: 'Dinner Plate', time: getTimeString() },
+    { id: 'init-3', type: 'PUSH', label: 'Salad Plate', color: '#76937E', time: getTimeString() },
+    { id: 'init-2', type: 'PUSH', label: 'Pasta Bowl', color: '#EFE8DA', time: getTimeString() },
+    { id: 'init-1', type: 'PUSH', label: 'Dinner Plate', color: '#D95B43', time: getTimeString() },
   ]);
 
   const topPlate = stack.length > 0 ? stack[stack.length - 1] : null;
@@ -151,11 +168,12 @@ export default function App() {
       setTimeout(() => setHighlightedId((curr) => (curr === newPlate.id ? null : curr)), 1200);
 
       setImpactSignal((n) => n + 1);
+      setLastActionPulse({ type: 'PUSH', ts: Date.now() });
       setNarration(
         `Pushed "${finalLabel}" → Index ${updated.length - 1} (new TOP). Earlier plates are locked underneath.`
       );
       setOperationLog((prev) => [
-        { id: `push-${Date.now()}-${nextId}`, type: 'PUSH', label: finalLabel, time: getTimeString() },
+        { id: `push-${Date.now()}-${nextId}`, type: 'PUSH', label: finalLabel, color, time: getTimeString() },
         ...prev,
       ]);
       playPushClink(muted);
@@ -171,6 +189,7 @@ export default function App() {
     const remaining = stack.slice(0, -1);
 
     setStack(remaining);
+    setLastActionPulse({ type: 'POP', ts: Date.now() });
     playPopWhoosh(muted);
     setPoppedPlates((prev) => [
       ...prev,
@@ -189,7 +208,7 @@ export default function App() {
         : `Popped "${removed.label}" from Index 0. The stack is now EMPTY.`
     );
     setOperationLog((prev) => [
-      { id: popId, type: 'POP', label: removed.label, time: getTimeString() },
+      { id: popId, type: 'POP', label: removed.label, color: removed.color, time: getTimeString() },
       ...prev,
     ]);
     if (highlightedId === removed.id) setHighlightedId(null);
@@ -230,12 +249,12 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#F8F7F4] text-[#1C1917] flex flex-col">
+    <div className="h-screen w-screen overflow-hidden ambient-canvas text-[#1C1917] flex flex-col">
       {/* 1. Top Header Bar */}
-      <header className="shrink-0 h-14 px-5 border-b border-[#E7E5E4] bg-[#FFFFFF]/90 backdrop-blur-sm flex items-center justify-between gap-4">
+      <header className="shrink-0 h-14 px-5 border-b border-[#E8E2D9] bg-[#FFFFFF]/80 backdrop-blur-md flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#E05A47] text-white flex items-center justify-center shadow-sm">
-            <Layers className="w-4.5 h-4.5" strokeWidth={1.75} />
+          <div className="w-9 h-9 rounded-xl btn-ceramic-push text-white flex items-center justify-center">
+            <Layers className="w-4 h-4" strokeWidth={1.75} />
           </div>
           <span className="text-base font-bold tracking-tight text-[#1C1917]">
             Stack Attack <span className="font-normal text-[#78716C]">— LIFO Visualizer</span>
@@ -243,22 +262,37 @@ export default function App() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Header status pill with embedded capacity thermometer */}
           <div
             aria-live="polite"
-            className="px-3.5 py-1.5 rounded-full bg-[#F8F7F4] border border-[#E7E5E4] text-xs font-semibold text-[#1C1917] flex items-center gap-2"
+            className="relative overflow-hidden px-3.5 py-1.5 rounded-full bg-white/80 border border-[#E8E2D9] shadow-sm text-xs font-semibold text-[#1C1917] flex items-center gap-2 tabular-nums"
           >
             <span className="w-2 h-2 rounded-full bg-[#E05A47]" />
             <span>
               Size: {stack.length} / {stackLimit} | Top:{' '}
               <span className="text-[#E05A47]">{topPlate ? topPlate.label : 'None'}</span>
             </span>
+            <div className="absolute left-0 bottom-0 h-[2.5px] w-full bg-[#E8E2D9]/60">
+              <div
+                className="h-full transition-[width,background-color] duration-300 ease-spring"
+                style={{
+                  width: `${Math.min(100, (stack.length / stackLimit) * 100)}%`,
+                  background:
+                    stack.length / stackLimit >= 0.9
+                      ? '#E05A47'
+                      : stack.length / stackLimit >= 0.6
+                      ? 'linear-gradient(90deg, #6F8773, #D1A14B)'
+                      : '#6F8773',
+                }}
+              />
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setMuted((m) => !m)}
             aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-            className="min-h-[38px] min-w-[38px] rounded-xl border border-[#E7E5E4] bg-[#FFFFFF] hover:bg-[#F8F7F4] text-[#1C1917] flex items-center justify-center transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
+            className="min-h-[38px] min-w-[38px] rounded-xl border border-[#E8E2D9] bg-white/85 hover:bg-white text-[#1C1917] flex items-center justify-center shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
           >
             {muted ? (
               <VolumeX className="w-4 h-4 text-[#78716C]" strokeWidth={1.75} />
@@ -274,7 +308,7 @@ export default function App() {
         {/* 2. Left Control Panel */}
         <aside className="lg:col-span-4 min-h-0 flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-0.5">
           {/* Card 1: Controls + Plate Types + Variable Stack Limit */}
-          <section className="shrink-0 bg-[#FFFFFF] border border-[#E7E5E4] rounded-2xl p-4 flex flex-col gap-3 shadow-sm">
+          <section className="shrink-0 bento-card p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="plate-label-input" className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
                 Plate Label & Type
@@ -300,19 +334,20 @@ export default function App() {
               className="w-full min-h-[38px] px-3.5 rounded-xl border border-[#E7E5E4] bg-[#F8F7F4] text-[#1C1917] placeholder:text-[#78716C] text-xs focus:outline-none focus:ring-2 focus:ring-[#E05A47] focus:bg-[#FFFFFF] transition-all duration-200"
             />
 
-            {/* 5 Plate Type Chips + Random */}
+            {/* 5 Plate Type Chips with SVG side-profile silhouettes + Random */}
             <div className="flex flex-wrap gap-1.5">
               {PLATE_TYPE_LIST.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedType(t.id)}
-                  className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition-all duration-300 ease-spring hover:-translate-y-[1px] active:scale-[0.95] ${
+                  className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-all duration-300 ease-spring hover:-translate-y-[1px] hover:scale-[1.02] active:scale-[0.95] ${
                     selectedType === t.id
                       ? 'bg-[#E05A47] border-[#E05A47] text-white shadow-sm'
-                      : 'bg-[#F8F7F4] border-[#E7E5E4] text-[#1C1917] hover:border-[#E05A47]'
+                      : 'bg-[#F8F6F2] border-[#E8E2D9] text-[#1C1917] hover:border-[#E05A47] hover:bg-[#E05A47]/5'
                   }`}
                 >
+                  <PlateProfileIcon typeId={t.id} active={selectedType === t.id} />
                   {t.label}
                 </button>
               ))}
@@ -397,7 +432,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handlePush()}
-                className="min-h-[42px] px-3 rounded-xl bg-[#E05A47] hover:bg-[#C94B39] hover:-translate-y-[1px] active:scale-[0.96] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
+                className="min-h-[42px] px-3 rounded-xl btn-ceramic-push hover:-translate-y-[1px] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.25} />
                 <span>PUSH (+)</span>
@@ -407,7 +442,7 @@ export default function App() {
                 type="button"
                 onClick={handlePop}
                 disabled={stack.length === 0}
-                className="min-h-[42px] px-3 rounded-xl bg-[#1C1917] hover:bg-[#292524] hover:-translate-y-[1px] active:scale-[0.96] disabled:bg-[#E7E5E4] disabled:text-[#78716C] disabled:hover:translate-y-0 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1917]"
+                className="min-h-[42px] px-3 rounded-xl btn-ceramic-pop hover:-translate-y-[1px] disabled:bg-[#E8E2D9] disabled:text-[#78716C] disabled:hover:translate-y-0 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1917]"
               >
                 <Minus className="w-4 h-4" strokeWidth={2.25} />
                 <span>POP (−)</span>
@@ -416,11 +451,29 @@ export default function App() {
           </section>
 
           {/* Card 2: Interactive "How LIFO Works" Module */}
-          <section className="shrink-0 bg-[#FFFFFF] border border-[#E7E5E4] rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
+          <section className="shrink-0 bento-card p-4 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
-                How LIFO Works
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
+                  How LIFO Works
+                </h2>
+                <div className="inline-flex items-center rounded-full border border-[#E8E2D9] bg-[#F8F6F2] text-[10px] font-bold overflow-hidden">
+                  <span
+                    className={`px-1.5 py-0.5 transition-colors duration-200 ${
+                      lastActionPulse?.type === 'PUSH' ? 'bg-[#E05A47] text-white' : 'text-[#78716C]'
+                    }`}
+                  >
+                    PUSH ↓
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 border-l border-[#E8E2D9] transition-colors duration-200 ${
+                      lastActionPulse?.type === 'POP' ? 'bg-[#1C1917] text-white' : 'text-[#78716C]'
+                    }`}
+                  >
+                    POP ↑
+                  </span>
+                </div>
+              </div>
               <button
                 type="button"
                 disabled={!topPlate}
@@ -486,41 +539,47 @@ export default function App() {
             </div>
           </section>
 
-          {/* Card 3: Operation Log */}
-          <section className="flex-1 min-h-[120px] bg-[#FFFFFF] border border-[#E7E5E4] rounded-2xl p-4 shadow-sm flex flex-col">
+          {/* Card 3: Operation Log Timeline */}
+          <section className="flex-1 min-h-[120px] bento-card p-4 flex flex-col">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#78716C]">
                 Operation Log
               </h2>
-              <span className="text-[11px] font-medium text-[#78716C]">
+              <span className="text-[11px] font-medium text-[#78716C] tabular-nums">
                 {operationLog.length} events
               </span>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-1.5">
-              {operationLog.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E4]/80 text-[11px] animate-slide-in transition-all duration-200"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
+            <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 relative">
+              <div className="relative pl-4 space-y-1.5 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[#E8E2D9]">
+                {operationLog.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="relative flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8F6F2] border border-[#E8E2D9]/80 text-[11px] animate-slide-in transition-all duration-200"
+                  >
                     <span
-                      className={`px-1.5 py-0.5 rounded font-bold shrink-0 ${
-                        entry.type === 'PUSH'
-                          ? 'bg-[#E05A47]/15 text-[#E05A47]'
-                          : 'bg-[#1C1917]/10 text-[#1C1917]'
-                      }`}
-                    >
-                      {entry.type}
+                      className="absolute -left-[15px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-white shadow-sm"
+                      style={{ backgroundColor: entry.color || (entry.type === 'PUSH' ? '#E05A47' : '#1C1917') }}
+                    />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                          entry.type === 'PUSH'
+                            ? 'bg-[#E05A47]/15 text-[#C94835]'
+                            : 'bg-[#1C1917]/10 text-[#1C1917]'
+                        }`}
+                      >
+                        {entry.type}
+                      </span>
+                      <span className="font-medium text-[#1C1917] truncate">{entry.label}</span>
+                    </div>
+                    <span className="text-[#78716C] flex items-center gap-1 shrink-0 tabular-nums">
+                      <Clock className="w-3 h-3" strokeWidth={1.75} />
+                      {entry.time}
                     </span>
-                    <span className="font-medium text-[#1C1917] truncate">{entry.label}</span>
                   </div>
-                  <span className="text-[#78716C] flex items-center gap-1 shrink-0 tabular-nums">
-                    <Clock className="w-3 h-3" strokeWidth={1.75} />
-                    {entry.time}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </section>
         </aside>
@@ -677,14 +736,14 @@ export default function App() {
             )}
           </div>
 
-          {/* Compact View Toolbar (Top-Right of 3D Stage, unclipped on laptop widths) */}
-          <div className="absolute top-3.5 right-3.5 max-w-[calc(100%-1.75rem)] overflow-x-auto flex flex-nowrap items-center gap-1 bg-[#FFFFFF]/88 backdrop-blur-md border border-[#E7E5E4] rounded-full p-1 shadow-sm z-20">
+          {/* Compact Frosted-Glass View Toolbar (unclipped at 1280x720 & 1440x900) */}
+          <div className="absolute top-3 right-3 max-w-[calc(100%-1.5rem)] overflow-x-auto flex flex-nowrap items-center gap-0.5 bg-white/75 backdrop-blur-md border border-white/60 rounded-full px-1 py-0.5 shadow-sm z-20">
             {['front', 'side', 'top'].map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setViewCommand({ type: v, ts: Date.now() })}
-                className="px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize text-[#1C1917] hover:bg-[#F8F7F4] transition-colors"
+                className="px-2 py-1 rounded-full text-[11px] font-semibold capitalize text-[#1C1917] hover:bg-white/80 transition-colors"
               >
                 {v}
               </button>
@@ -692,8 +751,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => setAutoFrame((a) => !a)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                autoFrame ? 'bg-[#E05A47] text-white' : 'text-[#1C1917] hover:bg-[#F8F7F4]'
+              className={`px-2 py-1 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                autoFrame ? 'bg-[#E05A47] text-white' : 'text-[#1C1917] hover:bg-white/80'
               }`}
               title="Toggle Auto-Frame"
             >
@@ -708,9 +767,9 @@ export default function App() {
               }}
               aria-label="Reset 3D camera view"
               title="Reset View"
-              className="w-7 h-7 rounded-full hover:bg-[#F8F7F4] text-[#1C1917] flex items-center justify-center transition-colors"
+              className="w-6 h-6 rounded-full hover:bg-white/80 text-[#1C1917] flex items-center justify-center transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <RotateCcw className="w-3 h-3" strokeWidth={1.75} />
             </button>
           </div>
 
@@ -718,26 +777,34 @@ export default function App() {
           {overflowToast && (
             <div
               role="alert"
-              className="absolute top-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-[#1C1917] text-white text-xs font-semibold shadow-lg flex items-center gap-2 animate-bounce"
+              className="absolute top-14 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-[#1C1917]/90 backdrop-blur-md border border-white/20 text-white text-xs font-semibold shadow-lg flex items-center gap-2 animate-pop-in z-30"
             >
               <AlertCircle className="w-4 h-4 text-[#E05A47]" strokeWidth={2} />
               <span>Stack Overflow — Limit of {stackLimit} reached</span>
             </div>
           )}
 
-          {/* Clean 2-Line Empty State Overlay (above cork trivet) */}
+          {/* Frosted-Glass Empty State Card with Dashed Plate SVG */}
           {stack.length === 0 && (
-            <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2">
-              <div className="bg-[#FFFFFF]/82 backdrop-blur-md border border-[#E7E5E4] rounded-2xl px-5 py-3 shadow-md text-center">
-                <p className="text-sm font-bold text-[#1C1917]">Stack is empty</p>
-                <p className="text-xs text-[#78716C] mt-0.5">Click Push to add your first plate</p>
+            <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-20 animate-pop-in">
+              <div className="bg-white/78 backdrop-blur-md border border-white/70 rounded-2xl px-5 py-3.5 shadow-md flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-full bg-gradient-to-br from-white to-[#F7EFE6] border border-[#E8E2D9] flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 28 28" className="w-6 h-6" fill="none" stroke="#E05A47" strokeWidth="1.75" strokeDasharray="3 2.5">
+                    <ellipse cx="14" cy="14" rx="10" ry="6" />
+                    <ellipse cx="14" cy="14" rx="5.5" ry="2.8" />
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#1C1917]">Stack is empty</p>
+                  <p className="text-xs text-[#78716C] mt-0.5">Click Push to add your first plate</p>
+                </div>
               </div>
             </div>
           )}
 
-          {/* Bottom Controls Hint Pill */}
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">
-            <div className="px-4 py-1.5 rounded-full bg-[#FFFFFF]/85 backdrop-blur-md border border-[#E7E5E4] text-[11px] font-semibold text-[#1C1917] shadow-sm whitespace-nowrap">
+          {/* Bottom Frosted Controls Hint Pill */}
+          <div className="pointer-events-none absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20">
+            <div className="px-3.5 py-1.5 rounded-full bg-white/75 backdrop-blur-md border border-white/60 text-[11px] font-semibold text-[#1C1917] shadow-sm whitespace-nowrap">
               Left-drag: Orbit • Right-drag / Shift+drag: Pan • Scroll: Zoom
             </div>
           </div>
