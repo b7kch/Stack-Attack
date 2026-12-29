@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Environment, Lightformer } from '@react-three/drei';
 import KitchenEnvironment from './KitchenEnvironment';
-import { StackPlate, PoppedPlate, HandRigCue } from './PlateMesh';
+import { StackPlate, PoppedPlate } from './PlateMesh';
 import ErrorBoundary from './ErrorBoundary';
 import { PLATE_TYPES } from '../utils/plateProfiles';
 
@@ -20,50 +20,54 @@ function SceneContent({
   viewCommand,
   highlightedId,
   peekingTop,
-  handAction,
   impactSignal,
   fbxConfig,
   onFbxStatusChange,
+  stackAnchor,
+  onSurfaceDetected,
 }) {
   const { camera } = useThree();
   const worldGroupRef = useRef();
   const shakeRef = useRef(0);
   const lerpingRef = useRef(false);
   const lastInteractRef = useRef(0);
-  const desiredCamPos = useRef(new THREE.Vector3(0.4, 2.35, 5.2));
-  const desiredTarget = useRef(new THREE.Vector3(0, 0.58, 0));
+  const desiredCamPos = useRef(new THREE.Vector3(0.25, stackAnchor.y + 2.65, 7.6));
+  const desiredTarget = useRef(new THREE.Vector3(-0.25, stackAnchor.y + 0.65, -0.35));
 
+  const stackScale = 0.75;
   const stackTopY = stack.length > 0
-    ? stack[stack.length - 1].restingY + (PLATE_TYPES[stack[stack.length - 1].typeId]?.height || 0.14)
-    : 0.15;
+    ? stackAnchor.y + (stack[stack.length - 1].restingY - stackAnchor.y + (PLATE_TYPES[stack[stack.length - 1].typeId]?.height || 0.14)) * stackScale
+    : stackAnchor.y + 0.15;
 
-  // Smart auto-frame when stack height changes
+  // Smart auto-frame when stack height or anchor changes (wide kitchen scope)
   useEffect(() => {
     if (!autoFrame) return;
-    const midY = Math.max(0.55, stackTopY * 0.48);
-    const dist = Math.min(10.5, 4.9 + Math.max(0, stackTopY - 0.8) * 1.45);
-    desiredTarget.current.set(0, midY, 0);
-    desiredCamPos.current.set(0.45, midY + 1.55 + Math.max(0, stackTopY - 1) * 0.25, dist);
+    const midY = Math.max(stackAnchor.y + 0.65, (stackAnchor.y + stackTopY) * 0.52);
+    const heightSpan = Math.max(0, stackTopY - stackAnchor.y - 0.9);
+    const dist = Math.min(14, 7.5 + heightSpan * 1.45);
+    desiredTarget.current.set(-0.25, midY, -0.35);
+    desiredCamPos.current.set(0.25, midY + 1.95 + heightSpan * 0.25, dist);
     lerpingRef.current = true;
-  }, [stackTopY, autoFrame]);
+  }, [stackTopY, stackAnchor.x, stackAnchor.y, stackAnchor.z, autoFrame]);
 
-  // View preset buttons (Front / Side / Top / Reset)
+  // View preset buttons (Front / Side / Top / Reset) matching wider kitchen scope
   useEffect(() => {
     if (!viewCommand) return;
-    const midY = Math.max(0.55, stackTopY * 0.48);
-    const dist = Math.min(10.5, 4.9 + Math.max(0, stackTopY - 0.8) * 1.45);
+    const midY = Math.max(stackAnchor.y + 0.65, (stackAnchor.y + stackTopY) * 0.52);
+    const heightSpan = Math.max(0, stackTopY - stackAnchor.y - 0.9);
+    const dist = Math.min(14, 7.5 + heightSpan * 1.45);
     if (viewCommand.type === 'front' || viewCommand.type === 'reset') {
-      desiredTarget.current.set(0, midY, 0);
-      desiredCamPos.current.set(0.35, midY + 1.55, dist);
+      desiredTarget.current.set(-0.25, midY, -0.35);
+      desiredCamPos.current.set(0.25, midY + 1.95, dist);
     } else if (viewCommand.type === 'side') {
-      desiredTarget.current.set(0, midY, 0);
-      desiredCamPos.current.set(dist * 0.82, midY + 1.2, dist * 0.55);
+      desiredTarget.current.set(stackAnchor.x + 0.8, midY, stackAnchor.z);
+      desiredCamPos.current.set(stackAnchor.x + dist * 0.72, midY + 1.25, stackAnchor.z + dist * 0.48);
     } else if (viewCommand.type === 'top') {
-      desiredTarget.current.set(0, midY * 0.6, 0);
-      desiredCamPos.current.set(0.05, Math.max(4.8, stackTopY + 3.4), 1.6);
+      desiredTarget.current.set(stackAnchor.x + 0.4, stackAnchor.y + 0.2, stackAnchor.z);
+      desiredCamPos.current.set(stackAnchor.x + 0.45, Math.max(stackAnchor.y + 5.2, stackTopY + 3.8), stackAnchor.z + 1.8);
     }
     lerpingRef.current = true;
-  }, [viewCommand, stackTopY]);
+  }, [viewCommand, stackTopY, stackAnchor.x, stackAnchor.y, stackAnchor.z]);
 
   useEffect(() => {
     if (shakeTrigger > 0) {
@@ -181,31 +185,37 @@ function SceneContent({
           isEmpty={stack.length === 0}
           fbxConfig={fbxConfig}
           onFbxStatusChange={onFbxStatusChange}
+          onSurfaceDetected={onSurfaceDetected}
+          stackAnchor={stackAnchor}
         />
 
-        {stack.map((plate, index) => (
-          <StackPlate
-            key={plate.id}
-            plate={plate}
-            index={index}
-            stackLength={stack.length}
-            isTop={index === stack.length - 1}
-            isHighlighted={highlightedId === plate.id}
-            isPeeking={peekingTop && index === stack.length - 1}
-            impactSignal={impactSignal}
-          />
-        ))}
+        {/* Plate stack & popped shatter arc scaled 0.75x onto open left FBX countertop */}
+        <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.75, 0.75, 0.75]}>
+          <group position={[0, -stackAnchor.y, 0]}>
+            {stack.map((plate, index) => (
+              <StackPlate
+                key={plate.id}
+                plate={plate}
+                index={index}
+                stackLength={stack.length}
+                isTop={index === stack.length - 1}
+                isHighlighted={highlightedId === plate.id}
+                isPeeking={peekingTop && index === stack.length - 1}
+                impactSignal={impactSignal}
+              />
+            ))}
 
-        {poppedPlates.map((item) => (
-          <PoppedPlate
-            key={item.popId}
-            item={item}
-            onComplete={onPopComplete}
-            onShatter={onShatter}
-          />
-        ))}
-
-        <HandRigCue key={handAction?.id || 'idle'} action={handAction} />
+            {poppedPlates.map((item) => (
+              <PoppedPlate
+                key={item.popId}
+                item={item}
+                counterTopY={stackAnchor.y}
+                onComplete={onPopComplete}
+                onShatter={onShatter}
+              />
+            ))}
+          </group>
+        </group>
       </group>
 
       <OrbitControls
@@ -213,12 +223,12 @@ function SceneContent({
         enablePan={true}
         screenSpacePanning={true}
         enableZoom={true}
-        minDistance={2.8}
-        maxDistance={12}
+        minDistance={2.2}
+        maxDistance={16}
         minPolarAngle={Math.PI / 8}
         maxPolarAngle={Math.PI / 2.08}
-        minAzimuthAngle={-Math.PI / 4.2}
-        maxAzimuthAngle={Math.PI / 4.2}
+        minAzimuthAngle={-Math.PI / 2.2}
+        maxAzimuthAngle={Math.PI / 2.2}
         onStart={() => {
           lerpingRef.current = false;
           lastInteractRef.current = performance.now() / 1000;
@@ -242,7 +252,7 @@ export default function PlateStage3D(props) {
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.08,
         }}
-        camera={{ position: [0.4, 2.35, 5.2], fov: 38 }}
+        camera={{ position: [0.25, 2.65, 7.6], fov: 42, near: 0.1 }}
         className="w-full h-full cursor-grab active:cursor-grabbing"
       >
         <SceneContent {...props} controlsRef={controlsRef} />

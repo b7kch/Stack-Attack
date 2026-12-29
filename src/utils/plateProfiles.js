@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const TRIVET_TOP_Y = 0.032;
+export const DEFAULT_TRIVET_HEIGHT = 0.032;
 
 /**
  * 5 distinct plate/bowl profiles with exact parametric topY(r) & bottomY(r)
@@ -10,20 +10,18 @@ export const PLATE_TYPES = {
   dinner: {
     id: 'dinner',
     label: 'Dinner Plate',
-    radius: 1.05,
+    radius: 1.02,
     footRadius: 0.56,
     height: 0.13,
     bottomY(r) {
-      const t = Math.min(Math.max(r / this.radius, 0), 1);
       if (r <= this.footRadius) return 0;
-      const u = (r - this.footRadius) / (this.radius - this.footRadius);
-      return 0.015 + Math.pow(u, 1.55) * (this.height - 0.03);
+      const u = Math.min(1, (r - this.footRadius) / (this.radius - this.footRadius));
+      return 0.015 + Math.pow(u, 1.55) * (this.height - 0.032);
     },
     topY(r) {
-      const t = Math.min(Math.max(r / this.radius, 0), 1);
-      if (r <= this.footRadius * 0.92) return 0.042;
-      const u = (r - this.footRadius * 0.92) / (this.radius - this.footRadius * 0.92);
-      return 0.042 + Math.pow(u, 1.6) * (this.height - 0.042);
+      if (r <= this.footRadius * 0.92) return 0.044;
+      const u = Math.min(1, (r - this.footRadius * 0.92) / (this.radius - this.footRadius * 0.92));
+      return 0.044 + Math.pow(u, 1.55) * (this.height - 0.044);
     },
   },
   soup: {
@@ -34,13 +32,13 @@ export const PLATE_TYPES = {
     height: 0.36,
     bottomY(r) {
       if (r <= this.footRadius) return 0;
-      const u = (r - this.footRadius) / (this.radius - this.footRadius);
-      return 0.02 + Math.pow(u, 1.45) * (this.height - 0.045);
+      const u = Math.min(1, (r - this.footRadius) / (this.radius - this.footRadius));
+      return 0.02 + Math.pow(u, 1.45) * (this.height - 0.048);
     },
     topY(r) {
-      if (r <= this.footRadius * 0.78) return 0.055;
-      const u = (r - this.footRadius * 0.78) / (this.radius - this.footRadius * 0.78);
-      return 0.055 + Math.pow(u, 1.5) * (this.height - 0.055);
+      if (r <= this.footRadius * 0.78) return 0.056;
+      const u = Math.min(1, (r - this.footRadius * 0.78) / (this.radius - this.footRadius * 0.78));
+      return 0.056 + Math.pow(u, 1.45) * (this.height - 0.056);
     },
   },
   dessert: {
@@ -51,13 +49,13 @@ export const PLATE_TYPES = {
     height: 0.09,
     bottomY(r) {
       if (r <= this.footRadius) return 0;
-      const u = (r - this.footRadius) / (this.radius - this.footRadius);
-      return 0.01 + Math.pow(u, 1.5) * (this.height - 0.025);
+      const u = Math.min(1, (r - this.footRadius) / (this.radius - this.footRadius));
+      return 0.012 + Math.pow(u, 1.5) * (this.height - 0.026);
     },
     topY(r) {
-      if (r <= this.footRadius * 0.9) return 0.036;
-      const u = (r - this.footRadius * 0.9) / (this.radius - this.footRadius * 0.9);
-      return 0.036 + Math.pow(u, 1.5) * (this.height - 0.036);
+      if (r <= this.footRadius * 0.9) return 0.038;
+      const u = Math.min(1, (r - this.footRadius * 0.9) / (this.radius - this.footRadius * 0.9));
+      return 0.038 + Math.pow(u, 1.5) * (this.height - 0.038);
     },
   },
   salad: {
@@ -68,30 +66,30 @@ export const PLATE_TYPES = {
     height: 0.14,
     bottomY(r) {
       if (r <= this.footRadius) return 0;
-      const u = (r - this.footRadius) / (this.radius - this.footRadius);
+      const u = Math.min(1, (r - this.footRadius) / (this.radius - this.footRadius));
       return 0.015 + Math.pow(u, 1.45) * (this.height - 0.032);
     },
     topY(r) {
-      if (r <= this.footRadius * 0.88) return 0.044;
-      const u = (r - this.footRadius * 0.88) / (this.radius - this.footRadius * 0.88);
-      return 0.044 + Math.pow(u, 1.55) * (this.height - 0.044);
+      if (r <= this.footRadius * 0.88) return 0.046;
+      const u = Math.min(1, (r - this.footRadius * 0.88) / (this.radius - this.footRadius * 0.88));
+      return 0.046 + Math.pow(u, 1.5) * (this.height - 0.046);
     },
   },
   pasta: {
     id: 'pasta',
     label: 'Pasta Bowl',
-    radius: 0.95,
+    radius: 0.94,
     footRadius: 0.48,
     height: 0.25,
     bottomY(r) {
       if (r <= this.footRadius) return 0;
-      const u = (r - this.footRadius) / (this.radius - this.footRadius);
+      const u = Math.min(1, (r - this.footRadius) / (this.radius - this.footRadius));
       return 0.018 + Math.pow(u, 1.4) * (this.height - 0.04);
     },
     topY(r) {
-      if (r <= this.footRadius * 0.84) return 0.048;
-      const u = (r - this.footRadius * 0.84) / (this.radius - this.footRadius * 0.84);
-      return 0.048 + Math.pow(u, 1.45) * (this.height - 0.048);
+      if (r <= this.footRadius * 0.84) return 0.05;
+      const u = Math.min(1, (r - this.footRadius * 0.84) / (this.radius - this.footRadius * 0.84));
+      return 0.05 + Math.pow(u, 1.45) * (this.height - 0.05);
     },
   },
 };
@@ -99,19 +97,18 @@ export const PLATE_TYPES = {
 export const PLATE_TYPE_LIST = Object.values(PLATE_TYPES);
 
 /**
- * Curated modern-country stoneware glaze palette.
+ * Rich modern-country ceramic glaze palette (never repeats plate directly below).
  */
 export const STONEWARE_PALETTE = [
-  '#D9624B', // Terracotta
-  '#EFECE6', // Warm Cream
-  '#7D9A89', // Sage Green
-  '#4A6073', // Slate Blue
-  '#E0B05B', // Ochre Mustard
-  '#B87A62', // Dusty Clay
-  '#6E8898', // Coastal Blue
-  '#8C996E', // Olive Moss
-  '#C98B8B', // Muted Rose
-  '#5A5450', // Warm Espresso
+  '#D95B43', // Terracotta
+  '#D8A23A', // Mustard
+  '#76937E', // Sage
+  '#5A829D', // Dusty Blue
+  '#EFE8DA', // Cream
+  '#8E5A68', // Plum-Clay
+  '#7B8550', // Olive
+  '#4D5E70', // Slate
+  '#D99B8C', // Blush
 ];
 
 export function pickRandomGlaze(previousColor = null) {
@@ -120,7 +117,8 @@ export function pickRandomGlaze(previousColor = null) {
 }
 
 /**
- * Compute exact LatheGeometry matching the parametric bottomY(r) / topY(r) curves.
+ * Exact LatheGeometry matching parametric bottomY(r) / topY(r) curves.
+ * Avoids r=0 degenerate pole vertices so outward normals compute cleanly with no cutout artifact.
  */
 const geometryCache = new Map();
 
@@ -128,28 +126,29 @@ export function getPlateGeometry(typeId) {
   if (geometryCache.has(typeId)) return geometryCache.get(typeId);
   const profile = PLATE_TYPES[typeId] || PLATE_TYPES.dinner;
   const pts = [];
-  const steps = 18;
+  const steps = 20;
 
-  // Outer bottom surface (center -> rim)
+  // Outer bottom surface (near center -> outer rim)
   for (let i = 0; i <= steps; i++) {
-    const r = (i / steps) * profile.radius;
+    const r = Math.max(0.004, (i / steps) * profile.radius);
     pts.push(new THREE.Vector2(r, profile.bottomY(r)));
   }
 
-  // Rounded rim lip
+  // Smooth rounded rim lip
   const rimR = profile.radius;
   const rimBottom = profile.bottomY(rimR);
   const rimTop = profile.topY(rimR);
-  pts.push(new THREE.Vector2(rimR + 0.012, (rimBottom + rimTop) * 0.52));
-  pts.push(new THREE.Vector2(rimR - 0.008, rimTop + 0.008));
+  pts.push(new THREE.Vector2(rimR + 0.015, (rimBottom + rimTop) * 0.5));
+  pts.push(new THREE.Vector2(rimR + 0.006, rimTop + 0.006));
+  pts.push(new THREE.Vector2(rimR - 0.016, rimTop + 0.005));
 
-  // Inner top surface (rim -> center)
+  // Inner top surface (outer rim -> near center)
   for (let i = steps; i >= 0; i--) {
-    const r = (i / steps) * (profile.radius - 0.025);
+    const r = Math.max(0.004, (i / steps) * (profile.radius - 0.022));
     pts.push(new THREE.Vector2(r, profile.topY(r)));
   }
 
-  const geo = new THREE.LatheGeometry(pts, 56);
+  const geo = new THREE.LatheGeometry(pts, 64);
   geo.computeVertexNormals();
   geometryCache.set(typeId, geo);
   return geo;
@@ -158,8 +157,8 @@ export function getPlateGeometry(typeId) {
 /**
  * Zero-overlap / zero-gap stacking computation using 24 radial samples.
  */
-export function computeRestingY(plateA, plateB) {
-  if (!plateA) return TRIVET_TOP_Y;
+export function computeRestingY(plateA, plateB, baseTopY = DEFAULT_TRIVET_HEIGHT) {
+  if (!plateA) return baseTopY;
   const profA = PLATE_TYPES[plateA.typeId] || PLATE_TYPES.dinner;
   const profB = PLATE_TYPES[plateB.typeId] || PLATE_TYPES.dinner;
 
@@ -173,15 +172,15 @@ export function computeRestingY(plateA, plateB) {
     if (delta > maxDelta) maxDelta = delta;
   }
 
-  return plateA.restingY + Math.max(0.018, maxDelta);
+  return plateA.restingY + Math.max(0.022, maxDelta);
 }
 
-export function recomputeStackPositions(rawStack) {
+export function recomputeStackPositions(rawStack, baseTopY = DEFAULT_TRIVET_HEIGHT) {
   const result = [];
   for (let i = 0; i < rawStack.length; i++) {
     const plate = rawStack[i];
     const prev = i > 0 ? result[i - 1] : null;
-    const restingY = computeRestingY(prev, plate);
+    const restingY = computeRestingY(prev, plate, baseTopY);
     result.push({ ...plate, restingY });
   }
   return result;
@@ -203,7 +202,6 @@ export function getStonewareTexture(hexColor) {
   ctx.fillStyle = hexColor;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Fine artisan stoneware speckles
   for (let i = 0; i < 650; i++) {
     const x = Math.random() * 256;
     const y = Math.random() * 256;
@@ -213,10 +211,6 @@ export function getStonewareTexture(hexColor) {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   }
-
-  // Subtle rim accent band (maps near lathe outer edge)
-  ctx.fillStyle = 'rgba(72, 54, 40, 0.22)';
-  ctx.fillRect(0, 118, 256, 5);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

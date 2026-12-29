@@ -226,3 +226,66 @@ export function createCorkTrivetTextures() {
 
   return { map, bumpMap };
 }
+
+/**
+ * Bright creamy veined marble/quartz texture (#F1ECE2) for FBX countertop slab.
+ */
+export function createMarbleTexture() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#F1ECE2';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let v = 0; v < 22; v++) {
+    ctx.strokeStyle =
+      v % 3 === 0 ? 'rgba(138, 130, 120, 0.16)' : 'rgba(175, 168, 155, 0.11)';
+    ctx.lineWidth = 0.8 + Math.random() * 2.4;
+    let x = Math.random() * size;
+    let y = Math.random() * size;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 6; s++) {
+      x += (Math.random() - 0.3) * 110;
+      y += (Math.random() - 0.5) * 70;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Warm terracotta/flax striped linen texture for oven hanging dish towel.
+ */
+export function createLinenTowelTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#E5DDD0';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = '#C86450';
+  for (let y = 24; y < size; y += 48) {
+    ctx.fillRect(0, y, size, 12);
+    ctx.fillRect(0, y + 18, size, 4);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

@@ -19,6 +19,7 @@ import PlateStage3D from './components/PlateStage3D';
 import {
   PLATE_TYPES,
   PLATE_TYPE_LIST,
+  DEFAULT_TRIVET_HEIGHT,
   pickRandomGlaze,
   recomputeStackPositions,
 } from './utils/plateProfiles';
@@ -34,11 +35,11 @@ function getTimeString() {
 
 function buildInitialStack() {
   const base = [
-    { id: 1, typeId: 'dinner', label: 'Dinner Plate', color: '#D9624B' },
-    { id: 2, typeId: 'pasta', label: 'Pasta Bowl', color: '#EFECE6' },
-    { id: 3, typeId: 'salad', label: 'Salad Plate', color: '#7D9A89' },
+    { id: 1, typeId: 'dinner', label: 'Dinner Plate', color: '#D95B43' },
+    { id: 2, typeId: 'pasta', label: 'Pasta Bowl', color: '#EFE8DA' },
+    { id: 3, typeId: 'salad', label: 'Salad Plate', color: '#76937E' },
   ];
-  return recomputeStackPositions(base);
+  return recomputeStackPositions(base, DEFAULT_TRIVET_HEIGHT);
 }
 
 export default function App() {
@@ -55,20 +56,31 @@ export default function App() {
   const [viewCommand, setViewCommand] = useState(null);
   const [highlightedId, setHighlightedId] = useState(null);
   const [peekingTop, setPeekingTop] = useState(false);
-  const [handAction, setHandAction] = useState(null);
   const [impactSignal, setImpactSignal] = useState(0);
+  const [stackAnchor, setStackAnchor] = useState({ x: -3.25, y: 0, z: -0.35 });
   const [alignOpen, setAlignOpen] = useState(false);
   const [copiedTransform, setCopiedTransform] = useState(false);
-  const [fbxStatus, setFbxStatus] = useState('loading');
+  const [fbxStatus, setFbxStatus] = useState({ state: 'loading', message: 'Loading FBX...' });
   const [fbxConfig, setFbxConfig] = useState({
     showFbx: true,
-    showProceduralCounter: true,
+    showProceduralCounter: false,
+    showDebugHelpers: false,
     scale: 1.0,
     offsetX: 0,
     offsetY: 0,
     offsetZ: 0,
     rotationY: 0,
   });
+
+  const handleSurfaceDetected = useCallback((anchor) => {
+    setStackAnchor((prev) => {
+      if (Math.abs(prev.y - anchor.y) < 0.004 && prev.x === anchor.x && prev.z === anchor.z) {
+        return prev;
+      }
+      return anchor;
+    });
+    setStack((prev) => recomputeStackPositions(prev, anchor.y + DEFAULT_TRIVET_HEIGHT));
+  }, []);
 
   const handleCopyTransform = useCallback(() => {
     const payload = JSON.stringify(
@@ -128,8 +140,7 @@ export default function App() {
       const finalLabel = labelInput.trim() || `${profile.label} #${nextId}`;
 
       const newPlate = { id: nextId, typeId, label: finalLabel, color };
-      const updated = recomputeStackPositions([...stack, newPlate]);
-      const placed = updated[updated.length - 1];
+      const updated = recomputeStackPositions([...stack, newPlate], stackAnchor.y + DEFAULT_TRIVET_HEIGHT);
 
       setStack(updated);
       setNextId((n) => n + 1);
@@ -137,7 +148,6 @@ export default function App() {
       setHighlightedId(newPlate.id);
       setTimeout(() => setHighlightedId((curr) => (curr === newPlate.id ? null : curr)), 1200);
 
-      setHandAction({ id: `hand-push-${Date.now()}`, type: 'PUSH', targetY: placed.restingY });
       setImpactSignal((n) => n + 1);
       setNarration(
         `Pushed "${finalLabel}" → Index ${updated.length - 1} (new TOP). Earlier plates are locked underneath.`
@@ -148,7 +158,7 @@ export default function App() {
       ]);
       playPushClink(muted);
     },
-    [stack, stackLimit, selectedType, labelInput, nextId, muted]
+    [stack, stackLimit, selectedType, labelInput, nextId, muted, stackAnchor.y]
   );
 
   const handlePop = useCallback(() => {
@@ -168,7 +178,6 @@ export default function App() {
         startY: removed.restingY,
       },
     ]);
-    setHandAction({ id: `hand-pop-${Date.now()}`, type: 'POP', targetY: removed.restingY });
 
     const nextTop = remaining.length > 0 ? remaining[remaining.length - 1] : null;
     setNarration(
@@ -506,13 +515,14 @@ export default function App() {
             viewCommand={viewCommand}
             highlightedId={highlightedId}
             peekingTop={peekingTop}
-            handAction={handAction}
             impactSignal={impactSignal}
             fbxConfig={fbxConfig}
             onFbxStatusChange={setFbxStatus}
+            stackAnchor={stackAnchor}
+            onSurfaceDetected={handleSurfaceDetected}
           />
 
-          {/* Temporary Collapsible "Align Kitchen" Popover */}
+          {/* Temporary Collapsible "Align Kitchen" Popover (compact status inside) */}
           <div className="absolute top-16 right-4 z-20 flex flex-col items-end gap-2">
             <button
               type="button"
@@ -525,8 +535,11 @@ export default function App() {
             >
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
               Align Kitchen
-              {fbxStatus === 'loaded' && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="FBX loaded" />
+              {fbxStatus.state === 'loaded' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title={fbxStatus.message} />
+              )}
+              {fbxStatus.state === 'error' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" title={fbxStatus.message} />
               )}
             </button>
 
@@ -534,7 +547,18 @@ export default function App() {
               <div className="w-64 bg-[#FFFFFF]/94 backdrop-blur-md border border-[#E7E5E4] rounded-2xl p-3.5 shadow-xl text-xs flex flex-col gap-2.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-[#1C1917]">FBX Kitchen Align</span>
-                  <span className="text-[#78716C] capitalize">{fbxStatus}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      fbxStatus.state === 'loaded'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : fbxStatus.state === 'error'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                    title={fbxStatus.message}
+                  >
+                    {fbxStatus.message}
+                  </span>
                 </div>
 
                 {/* Toggles */}
@@ -555,6 +579,18 @@ export default function App() {
                     checked={fbxConfig.showProceduralCounter}
                     onChange={(e) =>
                       setFbxConfig((c) => ({ ...c, showProceduralCounter: e.target.checked }))
+                    }
+                    className="accent-[#E05A47] w-4 h-4"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-[#1C1917] font-medium">Show Bounds / Axes</span>
+                  <input
+                    type="checkbox"
+                    checked={fbxConfig.showDebugHelpers}
+                    onChange={(e) =>
+                      setFbxConfig((c) => ({ ...c, showDebugHelpers: e.target.checked }))
                     }
                     className="accent-[#E05A47] w-4 h-4"
                   />
@@ -614,8 +650,8 @@ export default function App() {
             )}
           </div>
 
-          {/* Compact View Toolbar (Top-Right of 3D Stage) */}
-          <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-[#FFFFFF]/88 backdrop-blur-md border border-[#E7E5E4] rounded-full p-1 shadow-sm">
+          {/* Compact View Toolbar (Top-Right of 3D Stage, unclipped on laptop widths) */}
+          <div className="absolute top-3.5 right-3.5 max-w-[calc(100%-1.75rem)] overflow-x-auto flex flex-nowrap items-center gap-1 bg-[#FFFFFF]/88 backdrop-blur-md border border-[#E7E5E4] rounded-full p-1 shadow-sm z-20">
             {['front', 'side', 'top'].map((v) => (
               <button
                 key={v}

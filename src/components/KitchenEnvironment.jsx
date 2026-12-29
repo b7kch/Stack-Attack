@@ -8,7 +8,7 @@ import {
   createSubwayTileTextures,
   createCorkTrivetTextures,
 } from '../utils/textures';
-import { TRIVET_TOP_Y } from '../utils/plateProfiles';
+import { DEFAULT_TRIVET_HEIGHT } from '../utils/plateProfiles';
 
 /**
  * Silent error boundary so missing /kitchen-bg.png falls back seamlessly
@@ -304,6 +304,8 @@ export default function KitchenEnvironment({
   onPhotoBackdropLoaded,
   fbxConfig,
   onFbxStatusChange,
+  onSurfaceDetected,
+  stackAnchor = { x: -2.45, y: 0, z: 0.25 },
 }) {
   const oakMaps = useMemo(() => createOakWoodTextures(), []);
   const tileMaps = useMemo(() => createSubwayTileTextures(), []);
@@ -312,18 +314,21 @@ export default function KitchenEnvironment({
   const [fbxLoaded, setFbxLoaded] = useState(false);
   const [fbxFailed, setFbxFailed] = useState(false);
 
-  const handleFbxLoaded = useCallback(() => {
-    setFbxLoaded(true);
-    setFbxFailed(false);
-    onFbxStatusChange?.('loaded');
-  }, [onFbxStatusChange]);
+  const handleFbxStatus = useCallback(
+    (statusObj) => {
+      if (statusObj.state === 'loaded') {
+        setFbxLoaded(true);
+        setFbxFailed(false);
+      } else if (statusObj.state === 'error') {
+        setFbxFailed(true);
+      }
+      onFbxStatusChange?.(statusObj);
+    },
+    [onFbxStatusChange]
+  );
 
-  const handleFbxError = useCallback(() => {
-    setFbxFailed(true);
-    onFbxStatusChange?.('error');
-  }, [onFbxStatusChange]);
-
-  const useFbx = Boolean(fbxConfig?.showFbx && fbxLoaded && !fbxFailed);
+  // Only show procedural wall/appliances if user explicitly turns OFF showFbx
+  const useFbx = Boolean(fbxConfig?.showFbx && fbxLoaded);
   const showProcCounter = fbxConfig ? fbxConfig.showProceduralCounter : true;
 
   // Gentle breeze sway on herb pot leaves
@@ -458,25 +463,20 @@ export default function KitchenEnvironment({
 
   return (
     <group>
-      {/* 0. Custom FBX Kitchen Model (/models/kitchenfbx.fbx) wrapped in ErrorBoundary + Suspense */}
-      {!fbxFailed && (
-        <BackdropErrorBoundary onMissing={handleFbxError} fallback={null}>
-          <Suspense fallback={null}>
-            <FbxKitchen
-              visible={Boolean(fbxConfig?.showFbx)}
-              scaleMultiplier={fbxConfig?.scale ?? 1}
-              offset={[
-                fbxConfig?.offsetX ?? 0,
-                fbxConfig?.offsetY ?? 0,
-                fbxConfig?.offsetZ ?? 0,
-              ]}
-              rotationYDeg={fbxConfig?.rotationY ?? 0}
-              onLoaded={handleFbxLoaded}
-              onError={handleFbxError}
-            />
-          </Suspense>
-        </BackdropErrorBoundary>
-      )}
+      {/* 0. Custom FBX Kitchen Model (/models/kitchenfbx.fbx) — explicit status, no silent swallow */}
+      <FbxKitchen
+        visible={Boolean(fbxConfig?.showFbx)}
+        scaleMultiplier={fbxConfig?.scale ?? 1}
+        offset={[
+          fbxConfig?.offsetX ?? 0,
+          fbxConfig?.offsetY ?? 0,
+          fbxConfig?.offsetZ ?? 0,
+        ]}
+        rotationYDeg={fbxConfig?.rotationY ?? 0}
+        showDebugHelpers={Boolean(fbxConfig?.showDebugHelpers)}
+        onStatusChange={handleFbxStatus}
+        onSurfaceDetected={onSurfaceDetected}
+      />
 
       {/* 1. Wide Honey-Oak Butcher Block Countertop (or invisible shadow-catcher when hidden) */}
       {showProcCounter ? (
@@ -520,39 +520,41 @@ export default function KitchenEnvironment({
           </group>
         </>
       ) : (
-        /* Invisible shadow-catching collision plane right at counterTopY (y=0) */
-        <mesh position={[0, 0.001, 0.25]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        /* Invisible shadow-catching collision plane right at real FBX counterTopY */
+        <mesh position={[stackAnchor.x + 1.5, stackAnchor.y + 0.002, stackAnchor.z]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[16, 6]} />
           <shadowMaterial transparent opacity={0.28} />
         </mesh>
       )}
 
-      {/* 2. Stack Anchor Mat: Circular Cork Trivet with map + bumpMap (always visible) */}
-      <mesh position={[0, TRIVET_TOP_Y / 2, 0]} receiveShadow>
-        <cylinderGeometry args={[1.12, 1.15, TRIVET_TOP_Y, 56]} />
-        <meshStandardMaterial
-          map={corkMaps.map}
-          bumpMap={corkMaps.bumpMap}
-          bumpScale={0.012}
-          roughness={0.92}
-          metalness={0.0}
-        />
-      </mesh>
+      {/* 2. Stack Anchor Mat: Circular Cork Trivet resting cleanly at stackAnchor (0.75x scaled to fit left counter) */}
+      <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.75, 0.75, 0.75]}>
+        <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2, 0]} receiveShadow>
+          <cylinderGeometry args={[1.08, 1.12, DEFAULT_TRIVET_HEIGHT, 56]} />
+          <meshStandardMaterial
+            map={corkMaps.map}
+            bumpMap={corkMaps.bumpMap}
+            bumpScale={0.012}
+            roughness={0.92}
+            metalness={0.0}
+          />
+        </mesh>
 
-      {/* Subtle capacity/target dashed ring */}
-      <line
-        geometry={dashedRingGeo}
-        position={[0, TRIVET_TOP_Y + 0.002, 0]}
-        onUpdate={(line) => line.computeLineDistances()}
-      >
-        <lineDashedMaterial
-          color={isEmpty ? '#E05A47' : '#A8A29E'}
-          dashSize={isEmpty ? 0.14 : 0.09}
-          gapSize={isEmpty ? 0.1 : 0.12}
-          transparent
-          opacity={isEmpty ? 0.85 : 0.35}
-        />
-      </line>
+        {/* Subtle capacity/target dashed ring */}
+        <line
+          geometry={dashedRingGeo}
+          position={[0, DEFAULT_TRIVET_HEIGHT + 0.003, 0]}
+          onUpdate={(line) => line.computeLineDistances()}
+        >
+          <lineDashedMaterial
+            color={isEmpty ? '#E05A47' : '#A8A29E'}
+            dashSize={isEmpty ? 0.14 : 0.09}
+            gapSize={isEmpty ? 0.1 : 0.12}
+            transparent
+            opacity={isEmpty ? 0.85 : 0.35}
+          />
+        </line>
+      </group>
 
       {/* Hide procedural backsplash, shelf & appliances when FBX kitchen is active */}
       {!useFbx && (
