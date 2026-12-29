@@ -16,7 +16,7 @@ window.addEventListener('error', (event) => {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <ErrorBoundary title="PlateStack Error">
+    <ErrorBoundary title="Stack Attack Error">
       <App />
     </ErrorBoundary>
   </React.StrictMode>

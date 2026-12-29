@@ -1,4 +1,4 @@
-# PlateStack (Stack Attack)
+# Stack Attack
 
 **Live Demo:** https://stack-attacknew.vercel.app/
 

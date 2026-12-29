@@ -235,7 +235,7 @@ export default function App() {
             <Layers className="w-4.5 h-4.5" strokeWidth={1.75} />
           </div>
           <span className="text-base font-bold tracking-tight text-[#1C1917]">
-            PlateStack <span className="font-normal text-[#78716C]">— LIFO Visualizer</span>
+            Stack Attack <span className="font-normal text-[#78716C]">— LIFO Visualizer</span>
           </span>
         </div>
 
