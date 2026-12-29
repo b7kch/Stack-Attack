@@ -253,9 +253,7 @@ function SceneContent({
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
-      {/* Shadow-less warm counter-bounce fill light */}
-      <pointLight position={[-3.2, 0.4, 1.5]} intensity={0.85} distance={7.5} color="#FFE0B5" />
-      {/* Faint cool sky rim fill from back-right */}
+      {/* Shadow-less subtle warm bounce + cool sky rim fill */}
       <directionalLight position={[5.5, 3.8, -2.5]} intensity={0.45} color="#D6E8FF" />
 
       <group ref={worldGroupRef}>
@@ -266,8 +264,6 @@ function SceneContent({
           onSurfaceDetected={onSurfaceDetected}
           stackAnchor={stackAnchor}
         />
-
-        <SunlitAtmosphere />
 
         {/* Plate stack & popped shatter arc scaled 0.66x onto open left FBX marble corner */}
         <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.66, 0.66, 0.66]}>

@@ -111,9 +111,7 @@ export function StackPlate({
           metalness={0.04}
           clearcoat={1.0}
           clearcoatRoughness={0.06}
-          envMapIntensity={1.25}
-          emissive={isHighlighted || isPeeking ? '#E05A47' : '#000000'}
-          emissiveIntensity={isHighlighted || isPeeking ? 0.24 : 0}
+          envMapIntensity={1.15}
         />
       </mesh>
 
