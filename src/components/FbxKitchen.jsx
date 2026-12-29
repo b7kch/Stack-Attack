@@ -385,8 +385,8 @@ export default function FbxKitchen({
     if (!rawGroup || !outerGroupRef.current) return;
     outerGroupRef.current.updateMatrixWorld(true);
 
-    const anchorX = -3.25;
-    const anchorZ = -0.35;
+    const anchorX = -4.65;
+    const anchorZ = 0.35;
     const raycaster = new THREE.Raycaster(
       new THREE.Vector3(anchorX, 6.0, anchorZ),
       new THREE.Vector3(0, -1, 0)

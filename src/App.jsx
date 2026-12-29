@@ -23,7 +23,7 @@ import {
   pickRandomGlaze,
   recomputeStackPositions,
 } from './utils/plateProfiles';
-import { playPushClink, playPopShatter } from './utils/sound';
+import { playPushClink, playPopShatter, playPopWhoosh } from './utils/sound';
 
 function getTimeString() {
   return new Date().toLocaleTimeString([], {
@@ -57,7 +57,7 @@ export default function App() {
   const [highlightedId, setHighlightedId] = useState(null);
   const [peekingTop, setPeekingTop] = useState(false);
   const [impactSignal, setImpactSignal] = useState(0);
-  const [stackAnchor, setStackAnchor] = useState({ x: -3.25, y: 0, z: -0.35 });
+  const [stackAnchor, setStackAnchor] = useState({ x: -4.65, y: 0, z: 0.35 });
   const [alignOpen, setAlignOpen] = useState(false);
   const [copiedTransform, setCopiedTransform] = useState(false);
   const [fbxStatus, setFbxStatus] = useState({ state: 'loading', message: 'Loading FBX...' });
@@ -169,6 +169,7 @@ export default function App() {
     const remaining = stack.slice(0, -1);
 
     setStack(remaining);
+    playPopWhoosh(muted);
     setPoppedPlates((prev) => [
       ...prev,
       {
@@ -190,7 +191,7 @@ export default function App() {
       ...prev,
     ]);
     if (highlightedId === removed.id) setHighlightedId(null);
-  }, [stack, highlightedId]);
+  }, [stack, highlightedId, muted]);
 
   const handlePeekTop = useCallback(() => {
     if (!topPlate) return;

@@ -527,8 +527,8 @@ export default function KitchenEnvironment({
         </mesh>
       )}
 
-      {/* 2. Stack Anchor Mat: Circular Cork Trivet resting cleanly at stackAnchor (0.75x scaled to fit left counter) */}
-      <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.75, 0.75, 0.75]}>
+      {/* 2. Stack Anchor Mat: Circular Cork Trivet resting cleanly on open left marble corner (0.66x scaled) */}
+      <group position={[stackAnchor.x, stackAnchor.y, stackAnchor.z]} scale={[0.66, 0.66, 0.66]}>
         <mesh position={[0, DEFAULT_TRIVET_HEIGHT / 2, 0]} receiveShadow>
           <cylinderGeometry args={[1.08, 1.12, DEFAULT_TRIVET_HEIGHT, 56]} />
           <meshStandardMaterial

@@ -125,16 +125,16 @@ export function StackPlate({
         </mesh>
       )}
 
-      {/* Floating TOP callout tag */}
+      {/* Floating TOP callout tag centered above top plate so it never clips stage edges */}
       {isTop && (
         <Html
-          position={[profile.radius + 0.16, profile.height + 0.04, 0]}
-          center={false}
-          distanceFactor={6.2}
+          position={[0, profile.height + 0.24, 0]}
+          center
+          distanceFactor={7.2}
           zIndexRange={[10, 0]}
         >
           <div className="pointer-events-none select-none whitespace-nowrap rounded-full bg-[#1C1917]/92 px-3 py-1 text-xs font-semibold text-white shadow-lg backdrop-blur-sm border border-white/15">
-            ← TOP: {plate.label}
+            TOP: {plate.label}
           </div>
         </Html>
       )}
