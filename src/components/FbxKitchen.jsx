@@ -365,11 +365,13 @@ export default function FbxKitchen({
           },
           (err) => {
             if (!active) return;
+            console.error('[FbxKitchen] FBXLoader failed:', err);
             onStatusChange?.({ state: 'error', message: `FBX Error: ${err?.message || err}` });
           }
         );
       } catch (err) {
         if (!active) return;
+        console.error('[FbxKitchen] Pre-flight/load failed:', err);
         onStatusChange?.({ state: 'error', message: `FBX Error: ${err?.message || err}` });
       }
     }

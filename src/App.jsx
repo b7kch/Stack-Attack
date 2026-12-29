@@ -58,7 +58,9 @@ export default function App() {
   const [peekingTop, setPeekingTop] = useState(false);
   const [impactSignal, setImpactSignal] = useState(0);
   const [stackAnchor, setStackAnchor] = useState({ x: -4.65, y: 0, z: 0.35 });
-  const [alignOpen, setAlignOpen] = useState(false);
+  const [alignOpen, setAlignOpen] = useState(
+    () => typeof window !== 'undefined' && window.location.search.includes('debug=1')
+  );
   const [copiedTransform, setCopiedTransform] = useState(false);
   const [fbxStatus, setFbxStatus] = useState({ state: 'loading', message: 'Loading FBX...' });
   const [fbxConfig, setFbxConfig] = useState({
