@@ -305,9 +305,9 @@ export default function App() {
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedType(t.id)}
-                  className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition-all duration-150 ${
+                  className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold transition-all duration-300 ease-spring hover:-translate-y-[1px] active:scale-[0.95] ${
                     selectedType === t.id
-                      ? 'bg-[#E05A47] border-[#E05A47] text-white'
+                      ? 'bg-[#E05A47] border-[#E05A47] text-white shadow-sm'
                       : 'bg-[#F8F7F4] border-[#E7E5E4] text-[#1C1917] hover:border-[#E05A47]'
                   }`}
                 >
@@ -317,9 +317,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSelectedType('random')}
-                className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 transition-all duration-150 ${
+                className={`px-2.5 py-1.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 transition-all duration-300 ease-spring hover:-translate-y-[1px] active:scale-[0.95] ${
                   selectedType === 'random'
-                    ? 'bg-[#1C1917] border-[#1C1917] text-white'
+                    ? 'bg-[#1C1917] border-[#1C1917] text-white shadow-sm'
                     : 'bg-[#F8F7F4] border-[#E7E5E4] text-[#1C1917] hover:border-[#1C1917]'
                 }`}
               >
@@ -328,8 +328,8 @@ export default function App() {
               </button>
             </div>
 
-            {/* Variable Stack Limit (3 - 15) */}
-            <div className="pt-1 border-t border-[#E7E5E4]/80 flex flex-col gap-1.5">
+            {/* Smooth Animated Variable Stack Limit (3 - 15) */}
+            <div className="pt-1.5 border-t border-[#E7E5E4]/80 flex flex-col gap-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[#1C1917]">Stack Limit</span>
                 <div className="flex items-center gap-1.5">
@@ -338,32 +338,53 @@ export default function App() {
                     disabled={stackLimit <= minAllowedLimit}
                     onClick={() => setStackLimit((l) => Math.max(minAllowedLimit, l - 1))}
                     aria-label="Decrease stack limit"
-                    className="w-6 h-6 rounded-md border border-[#E7E5E4] bg-[#F8F7F4] hover:bg-[#E7E5E4]/60 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold"
+                    className="w-6 h-6 rounded-md border border-[#E7E5E4] bg-[#F8F7F4] hover:bg-[#E7E5E4]/70 active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold transition-all duration-200 ease-spring"
                   >
                     −
                   </button>
-                  <span className="min-w-[24px] text-center font-bold tabular-nums">{stackLimit}</span>
+                  <span
+                    key={stackLimit}
+                    className="min-w-[26px] text-center font-bold tabular-nums inline-block animate-bump"
+                  >
+                    {stackLimit}
+                  </span>
                   <button
                     type="button"
                     disabled={stackLimit >= 15}
                     onClick={() => setStackLimit((l) => Math.min(15, l + 1))}
                     aria-label="Increase stack limit"
-                    className="w-6 h-6 rounded-md border border-[#E7E5E4] bg-[#F8F7F4] hover:bg-[#E7E5E4]/60 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold"
+                    className="w-6 h-6 rounded-md border border-[#E7E5E4] bg-[#F8F7F4] hover:bg-[#E7E5E4]/70 active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center font-bold transition-all duration-200 ease-spring"
                   >
                     +
                   </button>
                 </div>
               </div>
-              <input
-                type="range"
-                min={3}
-                max={15}
-                value={stackLimit}
-                onChange={(e) => setStackLimit(Math.max(minAllowedLimit, Number(e.target.value)))}
-                className="w-full accent-[#E05A47] h-1.5 cursor-pointer"
-              />
+
+              {/* Custom smooth-sliding progress track & thumb */}
+              <div className="relative h-6 flex items-center group">
+                <div className="w-full h-2 rounded-full bg-[#E7E5E4] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#E05A47] transition-[width] duration-300 ease-spring"
+                    style={{ width: `${((stackLimit - 3) / 12) * 100}%` }}
+                  />
+                </div>
+                <div
+                  className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#E05A47] border-2 border-white shadow-md transition-[left,transform] duration-300 ease-spring group-hover:scale-115 group-active:scale-95"
+                  style={{ left: `${((stackLimit - 3) / 12) * 100}%` }}
+                />
+                <input
+                  type="range"
+                  min={3}
+                  max={15}
+                  value={stackLimit}
+                  aria-label="Stack Limit"
+                  onChange={(e) => setStackLimit(Math.max(minAllowedLimit, Number(e.target.value)))}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+              </div>
+
               {stack.length > 3 && stackLimit === stack.length && (
-                <p className="text-[10px] text-amber-700 font-medium">
+                <p className="text-[10px] text-amber-700 font-medium animate-slide-in">
                   Pop plates to lower limit below {stack.length}.
                 </p>
               )}
@@ -374,7 +395,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handlePush()}
-                className="min-h-[42px] px-3 rounded-xl bg-[#E05A47] hover:bg-[#C94B39] active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
+                className="min-h-[42px] px-3 rounded-xl bg-[#E05A47] hover:bg-[#C94B39] hover:-translate-y-[1px] active:scale-[0.96] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E05A47]"
               >
                 <Plus className="w-4 h-4" strokeWidth={2.25} />
                 <span>PUSH (+)</span>
@@ -384,7 +405,7 @@ export default function App() {
                 type="button"
                 onClick={handlePop}
                 disabled={stack.length === 0}
-                className="min-h-[42px] px-3 rounded-xl bg-[#1C1917] hover:bg-[#292524] active:scale-[0.98] disabled:bg-[#E7E5E4] disabled:text-[#78716C] disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1917]"
+                className="min-h-[42px] px-3 rounded-xl bg-[#1C1917] hover:bg-[#292524] hover:-translate-y-[1px] active:scale-[0.96] disabled:bg-[#E7E5E4] disabled:text-[#78716C] disabled:hover:translate-y-0 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all duration-300 ease-spring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1917]"
               >
                 <Minus className="w-4 h-4" strokeWidth={2.25} />
                 <span>POP (−)</span>
@@ -410,7 +431,10 @@ export default function App() {
             </div>
 
             {/* Live Action Narration */}
-            <p className="text-xs text-[#1C1917] leading-relaxed bg-[#F8F7F4] border border-[#E7E5E4] rounded-xl px-3 py-2">
+            <p
+              key={narration}
+              className="text-xs text-[#1C1917] leading-relaxed bg-[#F8F7F4] border border-[#E7E5E4] rounded-xl px-3 py-2 animate-slide-in"
+            >
               {narration}
             </p>
 
@@ -435,9 +459,9 @@ export default function App() {
                     key={plate.id}
                     type="button"
                     onClick={() => handleSlotClick(plate, idx)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] transition-all duration-150 ${
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] animate-slide-in transition-all duration-300 ease-spring ${
                       highlightedId === plate.id
-                        ? 'border-[#E05A47] bg-[#E05A47]/10'
+                        ? 'border-[#E05A47] bg-[#E05A47]/10 scale-[1.01]'
                         : 'border-[#E7E5E4] bg-[#FFFFFF] hover:bg-[#F8F7F4]'
                     }`}
                   >
@@ -475,7 +499,7 @@ export default function App() {
               {operationLog.map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E4]/80 text-[11px]"
+                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#F8F7F4] border border-[#E7E5E4]/80 text-[11px] animate-slide-in transition-all duration-200"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -545,7 +569,7 @@ export default function App() {
             </button>
 
             {alignOpen && (
-              <div className="w-64 bg-[#FFFFFF]/94 backdrop-blur-md border border-[#E7E5E4] rounded-2xl p-3.5 shadow-xl text-xs flex flex-col gap-2.5">
+              <div className="w-64 bg-[#FFFFFF]/94 backdrop-blur-md border border-[#E7E5E4] rounded-2xl p-3.5 shadow-xl text-xs flex flex-col gap-2.5 animate-pop-in origin-top-right">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-[#1C1917]">FBX Kitchen Align</span>
                   <span

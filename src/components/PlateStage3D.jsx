@@ -296,6 +296,8 @@ function SceneContent({
 
       <OrbitControls
         ref={controlsRef}
+        enableDamping={true}
+        dampingFactor={0.06}
         enablePan={true}
         screenSpacePanning={true}
         enableZoom={true}
